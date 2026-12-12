@@ -1,0 +1,34 @@
+const express = require("express");
+const http = require("http");
+const { Server } = require("@colyseus/core");
+const { WebSocketTransport } = require("@colyseus/ws-transport");
+
+const app = express();
+app.use(express.json());
+
+app.get("/", (req, res) => {
+  res.json({
+    game: "ULTIMATE FOOTBALL 2027",
+    server: "MAIN SERVER",
+    status: "online",
+    version: "1.0.0"
+  });
+});
+
+app.get("/health", (req, res) => {
+  res.json({ status: "healthy" });
+});
+
+const server = http.createServer(app);
+
+const gameServer = new Server({
+  transport: new WebSocketTransport({ server })
+});
+
+gameServer.define("football", class {});
+
+const PORT = process.env.PORT || 3000;
+
+server.listen(PORT, "0.0.0.0", () => {
+  console.log("ULTIMATE FOOTBALL MAIN SERVER running on " + PORT);
+});
