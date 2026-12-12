@@ -1,6 +1,7 @@
+
 const express = require("express");
 const http = require("http");
-const { Server } = require("@colyseus/core");
+const { Server, Room } = require("colyseus");
 const { WebSocketTransport } = require("@colyseus/ws-transport");
 
 const app = express();
@@ -19,16 +20,47 @@ app.get("/health", (req, res) => {
   res.json({ status: "healthy" });
 });
 
+class FootballRoom extends Room {
+  onCreate() {
+    this.maxClients = 22;
+
+    this.onMessage("player-action", (client, message) => {
+      this.broadcast("player-action", {
+        playerId: client.sessionId,
+        action: message
+      }, { except: client });
+    });
+
+    this.onMessage("chat", (client, message) => {
+      if (typeof message === "string") {
+        this.broadcast("chat", {
+          playerId: client.sessionId,
+          message: message.slice(0, 200)
+        });
+      }
+    });
+  }
+
+  onJoin(client) {
+    console.log("Player joined:", client.sessionId);
+  }
+
+  onLeave(client) {
+    console.log("Player left:", client.sessionId);
+  }
+}
+
 const server = http.createServer(app);
 
 const gameServer = new Server({
   transport: new WebSocketTransport({ server })
 });
 
-gameServer.define("football", class {});
+gameServer.define("football", FootballRoom);
 
 const PORT = process.env.PORT || 3000;
 
 server.listen(PORT, "0.0.0.0", () => {
   console.log("ULTIMATE FOOTBALL MAIN SERVER running on " + PORT);
 });
+
